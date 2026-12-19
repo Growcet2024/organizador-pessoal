@@ -455,6 +455,13 @@ button:disabled {
         grid-template-columns:1fr 1fr
     }
 }
+
+    /* Mantém o número e a palavra da contagem na mesma linha. */
+    .usage-count {
+        white-space: nowrap;
+        display: inline-block;
+    }
+
 </style>
 </head>
 <body>
@@ -597,7 +604,7 @@ function uid(){
                 const last=latestUse(s.id,location);const el=document.createElement('button');el.className='shirt';el.innerHTML=`${thumb(s.image)}<span class="shirtinfo">
 <strong>
 <span class="number">${esc(s.number)}</span>${esc(s.name)}</strong>
-<small>${last?'Último uso: '+fmt(last):'Ainda não utilizada neste local'} · ${usageCount(s.id,location)} ${usageCount(s.id,location)===1?'utilização':'utilizações'}</small>
+<small>${last?'Último uso: '+fmt(last):'Ainda não utilizada neste local'} · <span class="usage-count">${usageCount(s.id,location)} ${usageCount(s.id,location)===1?'utilização':'utilizações'}</span></small>
 </span>
 <span class="right">Registrar ›</span>`;el.onclick=()=>register(s.id);root.append(el)
             }
@@ -982,7 +989,7 @@ function confirmBox(title,message,yes, danger=false){
         ;const blob=new Blob([JSON.stringify(payload,null,2)],{
             type:'application/json'
         }
-        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal.json';a.click();URL.revokeObjectURL(url)
+        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal_backup.json';a.click();URL.revokeObjectURL(url)
     }
     $('#importFile').onchange=async e=>{
         const f=e.target.files[0];if(!f)return;try{
