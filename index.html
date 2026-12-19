@@ -498,7 +498,9 @@ button:disabled {
 (()=>{
     const KEY='organizador_pessoal_v6';
 const OLD_KEY='rodizio_items_v5';
-let state=load();let location='1';let view='available';let pendingImage='';let pendingAvatar='';
+let state=load();
+    normalizeUsageCounts();
+let location='1';let view='available';let pendingImage='';let pendingAvatar='';
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 function uid(){
         return Date.now().toString(36)+Math.random().toString(36).slice(2,8)
@@ -527,6 +529,23 @@ function uid(){
                 name:'',id:'',avatar:''
             }
         }
+    }
+    function normalizeUsageCounts(){
+        state.shirts.forEach(s=>{
+            if(!s.usageCounts||typeof s.usageCounts!=='object'){
+                s.usageCounts={
+                    '1':state.records.filter(r=>r.shirtId===s.id&&r.location==='1').length,
+                    '2':state.records.filter(r=>r.shirtId===s.id&&r.location==='2').length
+                };
+            }else{
+                s.usageCounts['1']=Number(s.usageCounts['1'])||0;
+                s.usageCounts['2']=Number(s.usageCounts['2'])||0;
+            }
+        });
+    }
+    function usageCount(id,loc){
+        const s=shirt(id);
+        return Number(s?.usageCounts?.[loc])||0;
     }
     function save(){
         try{
@@ -578,7 +597,7 @@ function uid(){
                 const last=latestUse(s.id,location);const el=document.createElement('button');el.className='shirt';el.innerHTML=`${thumb(s.image)}<span class="shirtinfo">
 <strong>
 <span class="number">${esc(s.number)}</span>${esc(s.name)}</strong>
-<small>${last?'Último uso: '+fmt(last):'Ainda não utilizada neste local'}</small>
+<small>${last?'Último uso: '+fmt(last):'Ainda não utilizada neste local'} · ${usageCount(s.id,location)} ${usageCount(s.id,location)===1?'utilização':'utilizações'}</small>
 </span>
 <span class="right">Registrar ›</span>`;el.onclick=()=>register(s.id);root.append(el)
             }
@@ -792,7 +811,10 @@ function confirmBox(title,message,yes, danger=false){
             state.records.push({
                 id:uid(),shirtId:id,location,date:d,createdAt:Date.now()
             }
-            );save();closeModal();render()
+            );
+            s.usageCounts=s.usageCounts||{'1':0,'2':0};
+            s.usageCounts[location]=(Number(s.usageCounts[location])||0)+1;
+            save();closeModal();render()
         }
     }
     function recordOptions(id){
@@ -945,10 +967,10 @@ function confirmBox(title,message,yes, danger=false){
     function exportBackup(){
         const payload={
             app:'Organizador Pessoal',version:6,exportedAt:new Date().toISOString(),items:state.shirts.map(({
-                id,number,name,image,lessUsed,active,createdAt
+                id,number,name,image,lessUsed,active,createdAt,usageCounts
             }
             )=>({
-                id,number,name,image,lessUsed:!!lessUsed,active,createdAt
+                id,number,name,image,lessUsed:!!lessUsed,active,createdAt,usageCounts:usageCounts||{'1':0,'2':0}
             }
             )),records:state.records.map(r=>({
                 id:r.id,itemId:r.shirtId,location:r.location,date:r.date,createdAt:r.createdAt
@@ -960,7 +982,7 @@ function confirmBox(title,message,yes, danger=false){
         ;const blob=new Blob([JSON.stringify(payload,null,2)],{
             type:'application/json'
         }
-        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal_backup.json';a.click();URL.revokeObjectURL(url)
+        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal.json';a.click();URL.revokeObjectURL(url)
     }
     $('#importFile').onchange=async e=>{
         const f=e.target.files[0];if(!f)return;try{
@@ -975,7 +997,7 @@ function confirmBox(title,message,yes, danger=false){
                     name:'',id:'',avatar:''
                 }
             }
-            ;save();closeModal();render()
+            ;normalizeUsageCounts();save();closeModal();render()
         }
         catch(err){
             alert('Não foi possível ler esse backup JSON.')
