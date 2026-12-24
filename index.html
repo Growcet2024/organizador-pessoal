@@ -505,6 +505,29 @@ button:disabled {
 (()=>{
     const KEY='organizador_pessoal_v6';
 const OLD_KEY='rodizio_items_v5';
+
+// COLE SUA LISTA AQUI (na linha de baixo)
+const LISTA_FIXA = {
+    version:6,
+    shirts:[],
+    records:[],
+    locationNames:{
+
+// COLE SUA LISTA AQUI (na linha de baixo)
+
+        '1':'Local 1',
+        '2':'Local 2'
+
+
+// COLE SUA LISTA AQUI (na linha de baixo)     
+    },
+    profile:{
+        name:'',
+        id:'',
+        avatar:''
+    }
+};
+
 let state=load();
     normalizeUsageCounts();
 let location='1';let view='available';let pendingImage='';let pendingAvatar='';
@@ -528,14 +551,7 @@ function uid(){
         }
         catch(e){
         }
-        return {
-            version:6,shirts:[],records:[],locationNames:{
-                '1':'Local 1','2':'Local 2'
-            }
-            ,profile:{
-                name:'',id:'',avatar:''
-            }
-        }
+        return JSON.parse(JSON.stringify(LISTA_FIXA));
     }
     function normalizeUsageCounts(){
         state.shirts.forEach(s=>{
@@ -723,6 +739,7 @@ function uid(){
 <button class="secondary" id="settingsLocations">Nomes dos locais</button>
 <button class="secondary" id="settingsBackup">Backup JSON</button>
 <button class="secondary" id="settingsRestore">Restaurar backup</button>
+<button class="secondary" id="settingsCopyList">Copiar lista</button>
 </div>`);
  $('#avatarFile').onchange=async e=>{
             const f=e.target.files[0];if(!f)return;try{
@@ -746,7 +763,7 @@ function uid(){
             ;save();closeModal();render()
         }
         ;
- $('#settingsItems').onclick=()=>manage();$('#settingsLocations').onclick=()=>renameLocations();$('#settingsBackup').onclick=()=>exportBackup();$('#settingsRestore').onclick=()=>$('#importFile').click();
+ $('#settingsItems').onclick=()=>manage();$('#settingsLocations').onclick=()=>renameLocations();$('#settingsBackup').onclick=()=>exportBackup();$('#settingsRestore').onclick=()=>$('#importFile').click();$('#settingsCopyList').onclick=()=>copyFixedList();
     }
     function renameLocations(){
         openModal(`<h3>Personalizar locais</h3>
@@ -971,6 +988,40 @@ function confirmBox(title,message,yes, danger=false){
         }
         ,true)
     }
+    async function copyFixedList(){
+        const json=JSON.stringify(state,null,4).replace(/</g,'\\u003c');
+        const now=new Date();
+        const stamp=[
+            String(now.getDate()).padStart(2,'0'),
+            String(now.getMonth()+1).padStart(2,'0'),
+            String(now.getFullYear()).slice(-2)
+        ].join('-')+' às '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+        const text='// Lista copiada em '+stamp+'\\nconst LISTA_FIXA = '+json+';';
+        let copied=false;
+        try{
+            if(navigator.clipboard&&navigator.clipboard.writeText){
+                await navigator.clipboard.writeText(text);
+                copied=true;
+            }
+        }catch(e){}
+        if(!copied){
+            const area=document.createElement('textarea');
+            area.value=text;
+            area.setAttribute('readonly','');
+            area.style.position='fixed';
+            area.style.left='-9999px';
+            area.style.top='0';
+            document.body.appendChild(area);
+            area.select();
+            try{copied=document.execCommand('copy');}catch(e){copied=false;}
+            area.remove();
+        }
+        if(copied){
+            alert('Lista copiada! No código, substitua o conteúdo de LISTA_FIXA pelos dados copiados.');
+        }else{
+            alert('Não foi possível copiar automaticamente. Use Exportar JSON como reserva.');
+        }
+    }
     function exportBackup(){
         const payload={
             app:'Organizador Pessoal',version:6,exportedAt:new Date().toISOString(),items:state.shirts.map(({
@@ -989,7 +1040,7 @@ function confirmBox(title,message,yes, danger=false){
         ;const blob=new Blob([JSON.stringify(payload,null,2)],{
             type:'application/json'
         }
-        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal_backup.json';a.click();URL.revokeObjectURL(url)
+        );const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;const now=new Date();const datePrefix=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getFullYear()).slice(-2)].join('-');a.download=datePrefix+'_Organizador_pessoal.json';a.click();URL.revokeObjectURL(url)
     }
     $('#importFile').onchange=async e=>{
         const f=e.target.files[0];if(!f)return;try{
